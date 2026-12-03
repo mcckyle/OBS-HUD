@@ -23,12 +23,11 @@
   overflow: hidden;
 
   /* Dark-to-transparent fade + frosted glass for readability. */
-  background:
-    linear-gradient(
-      180deg,
-      rgb(var(--hud-space-rgb) / 0.12),
-      rgb(var(--hud-space-rgb) / 0.035)
-    );
+  background: linear-gradient(
+    180deg,
+    rgb(var(--hud-space-rgb) / 0.12),
+    rgb(var(--hud-space-rgb) / 0.035)
+  );
   backdrop-filter: blur(var(--hud-backdrop-blur));
   -webkit-backdrop-filter: blur(var(--hud-backdrop-blur));
   color: var(--hud-text);
