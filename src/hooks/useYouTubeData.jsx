@@ -1,6 +1,6 @@
 //Filename: useYouTubeData.jsx
 //Author: Kyle McColgan
-//Date: 17 November 2026
+//Date: 2 December 2026
 //Description: This file contains the YouTube API integration for the OBS HUD project.
 
 import { useState, useEffect } from 'react';
@@ -178,7 +178,7 @@ export function useYouTubeData()
           return;
         }
 
-        if (viewId !== activeVideoId)
+        if (videoId !== activeVideoId)
         {
           clearTimeout(viewerTimer);
           clearChat();
