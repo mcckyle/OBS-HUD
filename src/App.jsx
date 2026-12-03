@@ -1,6 +1,6 @@
 //Filename: App.jsx
 //Author: Kyle McColgan
-//Date: 17 November 2026
+//Date: 2 December 2026
 //Description: This file contains the App component for the OBS HUD project.
 
 import { motion, useReducedMotion } from 'motion/react';
@@ -10,18 +10,18 @@ import HudSection from './components/HudSection/HudSection.jsx';
 import SessionTimer from './components/SessionTimer/SessionTimer.jsx';
 import ViewerCount from './components/ViewerCount/ViewerCount.jsx';
 import LiveChatPanel from './components/LiveChatPanel/LiveChatPanel.jsx';
-
+import { STANDARD_EASE } from './utils/motion.js';
 import './App.css';
 
 const PANEL_VARIANTS = {
   hidden: { opacity: 0, y: 5, },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1], }, },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: STANDARD_EASE, }, },
 };
 
 export default function App()
 {
   const reduceMotion = useReducedMotion();
-  const { viewerCount, chatMessages = [], chatEnabled } = useYouTubeData();
+  const { streamStatus, viewerCount, chatMessages, chatEnabled } = useYouTubeData();
 
   //Transparent wrapper that spans the OBS canvas...
   return (
@@ -29,6 +29,7 @@ export default function App()
       <motion.section
         className="hud-panel"
         aria-label="Starfield livestream HUD"
+        data-stream-status={streamStatus}
         initial={reduceMotion ? false : 'hidden'}
         animate={reduceMotion ? undefined : 'visible'}
         variants={reduceMotion ? undefined : PANEL_VARIANTS}

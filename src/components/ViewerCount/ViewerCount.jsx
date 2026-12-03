@@ -1,14 +1,15 @@
 //Filename: ViewerCount.jsx
 //Author: Kyle McColgan
-//Date: 17 November 2026
+//Date: 2 December 2026
 //Description: This file contains the viewer count component for the OBS HUD project.
 
 import { motion, useReducedMotion } from 'motion/react';
+import { STANDARD_EASE } from '../../utils/motion.js';
 import './ViewerCount.css';
 
 const COUNT_VARIANTS = {
   initial: { opacity: 0.65, y: -2, },
-  enter: { opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1], }, },
+  enter: { opacity: 1, y: 0, transition: { duration: 0.2, ease: STANDARD_EASE, }, },
 };
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
@@ -16,7 +17,8 @@ const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
 export default function ViewerCount({ viewerCount })
 {
   const reduceMotion = useReducedMotion();
-  const formattedCount = Number.isFinite(viewerCount)
+  const available = Number.isFinite(viewerCount);
+  const formattedCount = available
     ? NUMBER_FORMATTER.format(viewerCount)
     : '—';
 
@@ -24,7 +26,7 @@ export default function ViewerCount({ viewerCount })
     <output
       className="hud-viewer-count"
       aria-label={
-        Number.isFinite(viewerCount)
+        available
           ? `${formattedCount} concurrent viewers`
           : 'Concurrent viewers unavailable'
       }

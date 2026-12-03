@@ -47,7 +47,7 @@
   font-size: var(--font-size-meta);
   font-weight: var(--font-weight-label);
   line-height: 1;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tracking-title);
   text-transform: uppercase;
   white-space: nowrap;
 }

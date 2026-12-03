@@ -1,15 +1,16 @@
 //Filename: LiveChatPanel.jsx
 //Author: Kyle McColgan
-//Date: 17 November 2026
+//Date: 2 December 2026
 //Description: This file contains the live chat panel component for the OBS HUD project.
 
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { STANDARD_EASE } from '../../utils/motion.js';
 import './LiveChatPanel.css';
 
 const MESSAGE_VARIANTS = {
     initial: { opacity: 0, y: 4, },
-    enter: { opacity: 1, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1], }, },
-    exit: { opacity: 0, y: -3, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1], }, },
+    enter: { opacity: 1, y: 0, transition: { duration: 0.24, ease: STANDARD_EASE, }, },
+    exit: { opacity: 0, y: -3, transition: { duration: 0.16, ease: STANDARD_EASE, }, },
 };
 
 export default function LiveChatPanel({ messages = [] })
