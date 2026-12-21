@@ -48,7 +48,10 @@
   pointer-events: none;
 }
 /* Keep panel content above the insignia. */
-.hud-panel > * { position: relative; z-index: 1; }
+.hud-panel > * {
+  position: relative;
+  z-index: 1;
+}
 .hud-sections {
   display: grid;
   gap: var(--hud-gap);
