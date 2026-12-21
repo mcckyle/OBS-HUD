@@ -1,6 +1,6 @@
 //Filename: App.jsx
 //Author: Kyle McColgan
-//Date: 2 December 2026
+//Date: 20 December 2026
 //Description: This file contains the App component for the OBS HUD project.
 
 import { motion, useReducedMotion } from 'motion/react';
@@ -22,6 +22,7 @@ export default function App()
 {
   const reduceMotion = useReducedMotion();
   const { streamStatus, viewerCount, chatMessages, chatEnabled } = useYouTubeData();
+  const showChat = chatEnabled && chatMessages.length > 0;
 
   //Transparent wrapper that spans the OBS canvas...
   return (
@@ -49,7 +50,7 @@ export default function App()
           </HudSection>
 
           {/* Section 3: Comms. */}
-          {chatEnabled && chatMessages.length > 0 && (
+          {showChat && (
             <HudSection label="LIVE CHAT">
               <LiveChatPanel messages={chatMessages} />
             </HudSection>
