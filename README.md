@@ -18,7 +18,7 @@
 
 Live Telemetry
 * Session timer
-* Subscriber count
+* Viewer count
 * Recent transmission feed
 
 Visual Design
@@ -103,13 +103,13 @@ OBS-HUD/
 │   │   │   ├── SessionTimer.jsx
 │   │   │   └── SessionTimer.css
 │   │   │
-│   │   ├── CrewPanel/
-│   │   │   ├── CrewPanel.jsx
-│   │   │   └── CrewPanel.css
+│   │   ├── ViewerCount/
+│   │   │   ├── ViewerCount.jsx
+│   │   │   └── ViewerCount.css
 │   │   │
-│   │   ├── TransmissionPanel/
-│   │   │   ├── TransmissionPanel.jsx
-│   │   │   └── TransmissionPanel.css
+│   │   ├── LiveChatPanel/
+│   │   │   ├── LiveChatPanel.jsx
+│   │   │   └── LiveChatPanel.css
 │   │   │
 │   │   └── HudSection/
 │   │       ├── HudSection.jsx
