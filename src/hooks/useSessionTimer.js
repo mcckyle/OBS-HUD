@@ -1,10 +1,10 @@
 //Filename: useSessionTimer.js
 //Author: Kyle McColgan
-//Date: 16 November 2026
+//Date: 22 December 2026
 //Description: This file contains a timer hook for the OBS HUD project.
 
-import { useState, useRef } from 'react';
-import { useInterval } from "../hooks/useInterval";
+import { useRef, useState } from 'react';
+import { useInterval } from "./useInterval";
 
 const ONE_SECOND_MS = 1000;
 

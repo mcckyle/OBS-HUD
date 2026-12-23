@@ -1,10 +1,10 @@
 //Filename: useMissionClock.js
 //Author: Kyle McColgan
-//Date: 17 July 2026
+//Date: 22 December 2026
 //Description: This file contains a clock hook for the OBS HUD project.
 
 import { useState } from 'react';
-import { useInterval } from "../hooks/useInterval";
+import { useInterval } from "./useInterval";
 import { formatMissionTime } from "../utils/time";
 
 const ONE_SECOND_MS = 1000;

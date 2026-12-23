@@ -1,6 +1,6 @@
 //Filename: useInterval.js
 //Author: Kyle McColgan
-//Date: 23 August 2026
+//Date: 22 December 2026
 //Description: This file contains an abstract shared interval hook for the OBS HUD project.
 
 import { useEffect, useRef } from 'react';
@@ -21,10 +21,12 @@ export function useInterval(callback, delay)
             return;
         }
 
-        const intervalId = setInterval(() =>
+        const tick = () =>
         {
             callbackRef.current();
-        }, delay);
+        };
+
+        const intervalId = setInterval(tick, delay);
 
         return () => clearInterval(intervalId);
     }, [delay]);
