@@ -1,25 +1,37 @@
 //Filename: useYouTubeData.jsx
 //Author: Kyle McColgan
-//Date: 2 December 2026
+//Date: 22 December 2026
 //Description: This file contains the YouTube API integration for the OBS HUD project.
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-//API.
+//YouTube Data API.
 const YOUTUBE_API = 'https://www.googleapis.com/youtube/v3';
-const SEARCH_ENDPOINT = 'search';
-const VIDEOS_ENDPOINT = 'videos';
-const LIVE_CHAT_ENDPOINT = 'liveChat/messages';
+const ENDPOINTS  = {
+  search: 'search',
+  videos: 'videos',
+  chat: 'liveChat/messages',
+}
 
-//Polling.
+//Polling Intervals.
 const DISCOVERY_INTERVAL_MS = 15 * 60 * 1000;
 const VIEWER_POLL_INTERVAL_MS = 60 * 1000;
 const CHAT_RETRY_INTERVAL_MS = 15 * 1000;
 
-//Display.
+//Display Limits.
 const MAX_CHAT_MESSAGES = 3;
+const MAX_SEEN_MESSAGE_IDS = 500;
 const CHAT_MAX_RESULTS = 200;
 const MAX_MESSAGE_LENGTH = 100;
+
+//Terminal Chat Errors.
+const TERMINAL_CHAT_ERRORS = new Set([
+  'liveChatEnded',
+  'liveChatDisabled',
+  'liveChatNotFound',
+  'quotaExceeded',
+  'dailyLimitExceeded',
+]);
 
 function getYouTubeConfig()
 {
@@ -47,7 +59,7 @@ async function fetchYouTube(endpoint, params, apiKey, signal)
 
   url.searchParams.set('key', apiKey);
   const response = await fetch(url, { signal });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok)
   {
@@ -76,6 +88,25 @@ function truncateMessage(text)
   const end = boundary > 0 ? boundary : limit;
 
   return `${normalized.slice(0, end).trimEnd()}…`;
+}
+
+function rememberMessageId(seenIds, id)
+{
+  if (seenIds.has(id))
+  {
+    return false;
+  }
+
+  seenIds.add(id);
+
+  //Maintain a bounded deduplication cache.
+  if (seenIds.size > MAX_SEEN_MESSAGE_IDS)
+  {
+    const oldestId = seenIds.values().next().value;
+    seenIds.delete(oldestId);
+  }
+
+  return true;
 }
 
 export function useYouTubeData()
@@ -112,12 +143,14 @@ export function useYouTubeData()
     let activeVideoId = null;
     let activeChatId = null;
     let pageToken = null;
+    let broadcastRequestInFlight = false;
 
     const seenMessageIds = new Set();
     const controller = new AbortController();
     const request = (endpoint, params) =>
       fetchYouTube(endpoint, params, apiKey, controller.signal);
 
+    //Reset Chat State.
     function clearChat()
     {
       clearTimeout(chatTimer);
@@ -129,6 +162,7 @@ export function useYouTubeData()
       setChatStatus('waiting');
     }
 
+    //Schedule Broadcast Discovery.
     function scheduleDiscovery()
     {
       if (disposed)
@@ -141,7 +175,7 @@ export function useYouTubeData()
       discoveryTimer = setTimeout(discoveryBroadcast, DISCOVERY_INTERVAL_MS);
     }
 
-    //1. Discover the active public broadcast.
+    //1. Discover the Active Broadcast.
     async function discoveryBroadcast()
     {
       if (disposed)
@@ -151,7 +185,7 @@ export function useYouTubeData()
 
       try
       {
-        const data = await request(SEARCH_ENDPOINT, {
+        const data = await request(ENDPOINTS.search, {
           part: 'snippet',
           channelId,
           eventType: 'live',
@@ -170,6 +204,7 @@ export function useYouTubeData()
         if (!videoId)
         {
           activeVideoId = null;
+          clearTimeout(viewerTimer);
           setStreamStatus('offline');
           setViewerCount(null);
           setError(null);
@@ -201,19 +236,23 @@ export function useYouTubeData()
       }
     }
 
-    //2. Retrieve viewer statistics and active chat ID.
+    //2. Retrieve Broadcast Statistics.
     async function refreshBroadcast()
     {
-      if ((disposed) || (!activeVideoId))
+      if ((disposed) || (!activeVideoId) || (broadcastRequestInFlight))
       {
         return;
       }
 
+      broadcastRequestInFlight = true;
       const videoId = activeVideoId;
+
+      //Ensure only one viewer refresh is scheduled.
+      clearTimeout(viewerTimer);
 
       try
       {
-        const data = await request(VIDEOS_ENDPOINT, {
+        const data = await request(ENDPOINTS.videos, {
           part: 'liveStreamingDetails',
           id: videoId,
         });
@@ -242,7 +281,7 @@ export function useYouTubeData()
         const viewers = details.concurrentViewers;
         setViewerCount(viewers != null && Number.isFinite(Number(viewers)) ? Number(viewers) : null);
 
-        //Discover chat whenever the active chat ID changes.
+        //Discover the active live chat.
         const chatId = details.activeLiveChatId ?? null;
 
         if (chatId !== activeChatId)
@@ -261,8 +300,6 @@ export function useYouTubeData()
             setChatStatus('disabled');
           }
         }
-
-        viewerTimer = setTimeout(refreshBroadcast, VIEWER_POLL_INTERVAL_MS);
       }
       catch (err)
       {
@@ -273,11 +310,20 @@ export function useYouTubeData()
 
         console.error('Broadcast telemetry failed:', err);
         setError(err.message);
-        viewerTimer = setTimeout(refreshBroadcast, VIEWER_POLL_INTERVAL_MS);
+      }
+      finally
+      {
+        broadcastRequestInFlight = false;
+
+        //Maintain a single polling loop.
+        if ((!disposed) && (activeVideoId === videoId))
+        {
+          viewerTimer = setTimeout(refreshBroadcast, VIEWER_POLL_INTERVAL_MS);
+        }
       }
     }
 
-    //3. Retrieve actual YouTube live chat messages.
+    //3. Retrieve Live Chat Messages.
     async function pollChat(chatId, token = pageToken)
     {
       if ((disposed) || (chatId !== activeChatId))
@@ -287,7 +333,7 @@ export function useYouTubeData()
 
       try
       {
-        const data = await request(LIVE_CHAT_ENDPOINT, {
+        const data = await request(ENDPOINTS.chat, {
           part: 'id,snippet,authorDetails',
           liveChatId: chatId,
           maxResults: String(CHAT_MAX_RESULTS),
@@ -311,15 +357,8 @@ export function useYouTubeData()
             publishedAt: item.snippet.publishedAt,
           }))
           .filter(message =>
-          {
-            if (seenMessageIds.has(message.id))
-            {
-              return false;
-            }
-
-            seenMessageIds.add(message.id);
-            return true;
-          });
+            rememberMessageId(seenMessageIds, message.id)
+          );
 
         if (incomingMessages.length > 0)
         {
@@ -331,8 +370,10 @@ export function useYouTubeData()
         setChatEnabled(true);
         setChatStatus('active');
 
-        //YouTube determines the next permitted polling interval.
-        const pollingInterval = data.pollingIntervalMillis ?? 5000;
+        //Respect YouTube's requested polling interval.
+        const pollingInterval = Number.isFinite(data.pollingIntervalMillis)
+          ? data.pollingIntervalMillis
+          : 5000;
         chatTimer = setTimeout(() => pollChat(chatId, pageToken), pollingInterval);
       }
       catch (err)
@@ -343,8 +384,8 @@ export function useYouTubeData()
         }
 
         console.error('Live chat retrieval failed:', err);
-        const terminalError = ['liveChatEnded', 'liveChatDisabled', 'liveChatNotFound', 'quotaExceeded', 'dailyLimitExceeded'].includes(err.code);
-        if (terminalError)
+
+        if (TERMINAL_CHAT_ERRORS.has(err.code))
         {
           setChatEnabled(false);
           setChatStatus('disabled');
