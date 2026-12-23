@@ -13,12 +13,13 @@ export function formatTime(totalSeconds)
 
 export function formatMissionTime(date = new Date())
 {
-  const time = date.toISOString().slice(11, 19);
   const year = date.getUTCFullYear();
-  const startOfYear = Date.UTC(year, 0, 0);
+  const startOfYear = Date.UTC(year, 0, 1);
   const currentDay = Date.UTC(year, date.getUTCMonth(), date.getUTCDate());
+  const dayOfYear = Math.floor((currentDay - startOfYear) / 86400000) + 1;
 
-  const sol = String(Math.floor((currentDay - startOfYear) / 86400000)).padStart(3, "0");
+  const time = date.toISOString().slice(11, 19);
+  const sol = String(dayOfYear).padStart(3, '0');
 
   return { time, sol: `${year}.${sol}`};
 };
