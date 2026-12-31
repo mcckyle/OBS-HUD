@@ -23,6 +23,6 @@
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.14.0",
     "motion": "^15.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.6"
   }
 }
